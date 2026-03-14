@@ -1,0 +1,522 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=yes">
+    <title>Кузя - голосовой помощник</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Roboto, Arial, sans-serif;
+            background: linear-gradient(135deg, #1E3A8A 0%, #2563eb 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 16px;
+            margin: 0;
+        }
+        
+        .app-container {
+            width: 100%;
+            max-width: 400px;
+            background-color: white;
+            border-radius: 32px;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+            overflow: hidden;
+            padding: 24px;
+        }
+        
+        .header {
+            text-align: center;
+            margin-bottom: 24px;
+        }
+        
+        .cat-logo {
+            width: 100px;
+            height: 100px;
+            background-color: #FF8C42;
+            border-radius: 50%;
+            margin: 0 auto 16px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 60px;
+            box-shadow: 0 10px 15px -3px rgba(255, 140, 66, 0.4);
+            border: 4px solid white;
+        }
+        
+        h1 {
+            color: #1E3A8A;
+            font-size: 32px;
+            margin-bottom: 4px;
+        }
+        
+        .subtitle {
+            color: #4b5563;
+            font-size: 16px;
+            margin-bottom: 20px;
+        }
+        
+        .chat-container {
+            background-color: #f3f4f6;
+            border-radius: 24px;
+            padding: 20px;
+            min-height: 300px;
+            max-height: 400px;
+            overflow-y: auto;
+            margin-bottom: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+        
+        .message {
+            padding: 12px 16px;
+            border-radius: 20px;
+            max-width: 85%;
+            word-wrap: break-word;
+            line-height: 1.4;
+            font-size: 16px;
+        }
+        
+        .user-message {
+            background-color: #1E3A8A;
+            color: white;
+            align-self: flex-end;
+            border-bottom-right-radius: 4px;
+        }
+        
+        .bot-message {
+            background-color: white;
+            color: #1f2937;
+            align-self: flex-start;
+            border-bottom-left-radius: 4px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.05);
+        }
+        
+        .input-area {
+            display: flex;
+            gap: 12px;
+            align-items: center;
+            background-color: #f9fafb;
+            border-radius: 40px;
+            padding: 8px 16px;
+            border: 1px solid #e5e7eb;
+        }
+        
+        input {
+            flex: 1;
+            border: none;
+            background: transparent;
+            padding: 12px 0;
+            font-size: 16px;
+            outline: none;
+        }
+        
+        .mic-button, .send-button {
+            width: 48px;
+            height: 48px;
+            border-radius: 50%;
+            border: none;
+            background-color: #FF8C42;
+            color: white;
+            font-size: 22px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            cursor: pointer;
+            transition: all 0.2s;
+            box-shadow: 0 4px 6px -1px rgba(255, 140, 66, 0.3);
+        }
+        
+        .mic-button:active, .send-button:active {
+            transform: scale(0.95);
+            background-color: #f97316;
+        }
+        
+        .mic-button.listening {
+            background-color: #dc2626;
+            animation: pulse 1.5s infinite;
+        }
+        
+        @keyframes pulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.1); }
+            100% { transform: scale(1); }
+        }
+        
+        .quick-commands {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-top: 16px;
+            justify-content: center;
+        }
+        
+        .quick-command {
+            background-color: #e5e7eb;
+            border: none;
+            padding: 8px 16px;
+            border-radius: 40px;
+            font-size: 14px;
+            color: #1f2937;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        
+        .quick-command:active {
+            background-color: #d1d5db;
+        }
+        
+        .footer {
+            text-align: center;
+            margin-top: 20px;
+            color: #6b7280;
+            font-size: 12px;
+        }
+    </style>
+</head>
+<body>
+    <div class="app-container">
+        <div class="header">
+            <div class="cat-logo">🐱</div>
+            <h1>Кузя</h1>
+            <div class="subtitle">твой голосовой помощник в КузГТУ</div>
+        </div>
+        
+        <div class="chat-container" id="chatContainer">
+            <div class="message bot-message">
+                🐱 Мяу! Я Кузя. Чем могу помочь?
+            </div>
+        </div>
+        
+        <div class="input-area">
+            <button class="mic-button" id="micButton" title="Голосовой ввод">🎤</button>
+            <input type="text" id="textInput" placeholder="Напиши команду..." value="">
+            <button class="send-button" id="sendButton">➤</button>
+        </div>
+        
+        <div class="quick-commands">
+            <button class="quick-command" data-command="где 321">321</button>
+            <button class="quick-command" data-command="где 203">203</button>
+            <button class="quick-command" data-command="столовая">🍽️</button>
+            <button class="quick-command" data-command="библиотека">📚</button>
+            <button class="quick-command" data-command="деканат">📞</button>
+            <button class="quick-command" data-command="расписание">📅</button>
+        </div>
+        
+        <div class="footer">
+            Кузя знает более 100 аудиторий в левом и правом крыле
+        </div>
+    </div>
+
+    <script>
+        // ==================== БАЗА ДАННЫХ АУДИТОРИЙ ====================
+        const roomsDB = {
+            // Левое крыло - 1 этаж
+            "101": "Аудитория 101 находится на 1 этаже в левом крыле",
+            "103": "Аудитория 103 находится на 1 этаже в левом крыле",
+            "105": "Аудитория 105 находится на 1 этаже в левом крыле",
+            "106": "Аудитория 106 находится на 1 этаже в левом крыле",
+            "107": "Аудитория 107 находится на 1 этаже в левом крыле",
+            "108": "Аудитория 108 находится на 1 этаже в левом крыле",
+            "110": "Аудитория 110 находится на 1 этаже в левом крыле",
+            "112": "Аудитория 112 находится на 1 этаже в левом крыле",
+            "библиотека": "Библиотека находится на 1 этаже в левом крыле",
+            
+            // Левое крыло - 2 этаж
+            "201": "Аудитория 201 находится на 2 этаже в левом крыле",
+            "202": "Аудитория 202 находится на 2 этаже в левом крыле",
+            "203": "Аудитория 203 — компьютерный класс, 2 этаж, левое крыло",
+            "204": "Аудитория 204 находится на 2 этаже в левом крыле",
+            "205": "Аудитория 205 — компьютерный класс, 2 этаж, левое крыло",
+            "206": "Аудитория 206 находится на 2 этаже в левом крыле",
+            "207": "Аудитория 207 находится на 2 этаже в левом крыле",
+            "208": "Аудитория 208 находится на 2 этаже в левом крыле",
+            "210": "Аудитория 210 находится на 2 этаже в левом крыле",
+            "219": "Аудитория 219 находится на 2 этаже в левом крыле",
+            "221": "Аудитория 221 находится на 2 этаже в левом крыле",
+            "223": "Аудитория 223 находится на 2 этаже в левом крыле",
+            
+            // Левое крыло - 3 этаж
+            "301": "Аудитория 301 — компьютерный класс, 3 этаж, левое крыло",
+            "302": "Аудитория 302 находится на 3 этаже в левом крыле",
+            "303": "Аудитория 303 — компьютерный класс, 3 этаж, левое крыло",
+            "304": "Аудитория 304 находится на 3 этаже в левом крыле",
+            "305": "Аудитория 305 — компьютерный класс, 3 этаж, левое крыло",
+            "306": "Аудитория 306 находится на 3 этаже в левом крыле",
+            "308": "Аудитория 308 находится на 3 этаже в левом крыле",
+            "312": "Аудитория 312 находится на 3 этаже в левом крыле",
+            "314": "Аудитория 314 находится на 3 этаже в левом крыле",
+            "319": "Аудитория 319 находится на 3 этаже в левом крыле",
+            "321": "Аудитория 321 находится на 3 этаже в левом крыле",
+            "323": "Аудитория 323 находится на 3 этаже в левом крыле",
+            "325": "Аудитория 325 находится на 3 этаже в левом крыле",
+            
+            // Левое крыло - 4 этаж
+            "401": "Аудитория 401 — компьютерный класс, 4 этаж, левое крыло",
+            "402": "Аудитория 402 находится на 4 этаже в левом крыле",
+            "403": "Аудитория 403 — компьютерный класс, 4 этаж, левое крыло",
+            "404": "Аудитория 404 находится на 4 этаже в левом крыле",
+            "405": "Аудитория 405 — компьютерный класс, 4 этаж, левое крыло",
+            "406": "Аудитория 406 находится на 4 этаже в левом крыле",
+            "407": "Аудитория 407 находится на 4 этаже в левом крыле",
+            "408": "Аудитория 408 находится на 4 этаже в левом крыле",
+            "410": "Аудитория 410 находится на 4 этаже в левом крыле",
+            "421": "Аудитория 421 находится на 4 этаже в левом крыле",
+            "423": "Аудитория 423 находится на 4 этаже в левом крыле",
+            "425": "Аудитория 425 находится на 4 этаже в левом крыле",
+            
+            // Правое крыло - 1 этаж
+            "109": "Аудитория 109 находится на 1 этаже в правом крыле",
+            "111": "Аудитория 111 находится на 1 этаже в правом крыле",
+            "117": "Аудитория 117 находится на 1 этаже в правом крыле",
+            "118": "Аудитория 118 находится на 1 этаже в правом крыле",
+            "120": "Аудитория 120 находится на 1 этаже в правом крыле",
+            "122": "Аудитория 122 находится на 1 этаже в правом крыле",
+            "126": "Аудитория 126 находится на 1 этаже в правом крыле",
+            "128": "Аудитория 128 находится на 1 этаже в правом крыле",
+            "130": "Аудитория 130 находится на 1 этаже в правом крыле",
+            "столовая": "Столовая находится на 1 этаже в правом крыле. Часы работы: Пн-Пт 8:00-17:00, Сб 9:00-15:00",
+            
+            // Правое крыло - 2 этаж
+            "207": "Аудитория 207 находится на 2 этаже в правом крыле",
+            "211": "Аудитория 211 находится на 2 этаже в правом крыле",
+            "212": "Аудитория 212 находится на 2 этаже в правом крыле",
+            "213": "Аудитория 213 находится на 2 этаже в правом крыле",
+            "214": "Аудитория 214 находится на 2 этаже в правом крыле",
+            "215": "Аудитория 215 находится на 2 этаже в правом крыле",
+            "216": "Аудитория 216 находится на 2 этаже в правом крыле",
+            "217": "Аудитория 217 находится на 2 этаже в правом крыле",
+            "218": "Аудитория 218 находится на 2 этаже в правом крыле",
+            "224": "Аудитория 224 находится на 2 этаже в правом крыле",
+            "спортзал": "Физкультурный зал находится на 2 этаже в правом крыле",
+            
+            // Правое крыло - 3 этаж
+            "309": "Аудитория 309 находится на 3 этаже в правом крыле",
+            "311": "Аудитория 311 находится на 3 этаже в правом крыле",
+            "313": "Аудитория 313 находится на 3 этаже в правом крыле",
+            "315": "Аудитория 315 находится на 3 этаже в правом крыле",
+            "316": "Аудитория 316 находится на 3 этаже в правом крыле",
+            "317": "Аудитория 317 находится на 3 этаже в правом крыле",
+            "318": "Аудитория 318 находится на 3 этаже в правом крыле",
+            "320": "Аудитория 320 находится на 3 этаже в правом крыле",
+            "330": "Аудитория 330 находится на 3 этаже в правом крыле",
+            "331": "Аудитория 331 находится на 3 этаже в правом крыле",
+            "332": "Аудитория 332 находится на 3 этаже в правом крыле",
+            "334": "Аудитория 334 находится на 3 этаже в правом крыле",
+            
+            // Правое крыло - 4 этаж
+            "411": "Аудитория 411 находится на 4 этаже в правом крыле",
+            "412": "Аудитория 412 находится на 4 этаже в правом крыле",
+            "413": "Аудитория 413 находится на 4 этаже в правом крыле",
+            "414": "Аудитория 414 находится на 4 этаже в правом крыле",
+            "415": "Аудитория 415 находится на 4 этаже в правом крыле",
+            "416": "Аудитория 416 находится на 4 этаже в правом крыле",
+            "417": "Аудитория 417 находится на 4 этаже в правом крыле",
+            "418": "Аудитория 418 находится на 4 этаже в правом крыле",
+            "419": "Аудитория 419 находится на 4 этаже в правом крыле",
+            "420": "Аудитория 420 находится на 4 этаже в правом крыле",
+            "422": "Аудитория 422 находится на 4 этаже в правом крыле",
+            "432": "Аудитория 432 находится на 4 этаже в правом крыле",
+            "434": "Аудитория 434 находится на 4 этаже в правом крыле",
+            "436": "Аудитория 436 находится на 4 этаже в правом крыле"
+        };
+        
+        // Контакты
+        const contactsDB = {
+            "деканат": "Деканат: телефон 8(3846)62-00-16, 2 этаж правое крыло, часы работы Пн-Пт 9:00-17:00",
+            "приемная комиссия": "Приемная комиссия: 8(3846)62-36-90, 1 этаж левое крыло, часы Пн-Пт 9:00-16:00",
+            "библиотека": "Библиотека: 8(3846)62-00-18, 1 этаж левое крыло, часы Пн-Пт 10:00-18:00, Сб 10:00-16:00",
+            "бухгалтерия": "Бухгалтерия: 8(3846)62-00-17, 2 этаж правое крыло",
+            "спортклуб": "Спортивный клуб 'Лидер': vk.com/kuzstuliderprk, спортзал 2 этаж правое крыло",
+            "столовая": "Столовая: 1 этаж правое крыло, часы Пн-Пт 8:00-17:00, Сб 9:00-15:00",
+            "медпункт": "Медицинский пункт: 1 этаж левое крыло, рядом с библиотекой, телефон 8(3846)62-00-19"
+        };
+        
+        // Расписание для ИСт-231.2
+        const schedule = {
+            "понедельник": "Расписание ИСт-231.2 на понедельник:\n08:30-10:00 — Тестирование информационных систем\n10:15-11:45 — Тестирование информационных систем\n12:15-13:45 — Комплексная разработка кода\n15:35-17:05 — Управление и автоматизация баз данных (ауд. 316, Заречнева Т.В.)\n17:10-18:40 — Основы философии",
+            "сегодня": "Расписание ИСт-231.2 на понедельник:\n08:30-10:00 — Тестирование информационных систем\n10:15-11:45 — Тестирование информационных систем\n12:15-13:45 — Комплексная разработка кода\n15:35-17:05 — Управление и автоматизация баз данных (ауд. 316, Заречнева Т.В.)\n17:10-18:40 — Основы философии"
+        };
+        
+        // ==================== ЛОГИКА ОБРАБОТКИ КОМАНД ====================
+        function processCommand(command) {
+            command = command.toLowerCase().trim();
+            
+            // Приветствие
+            if (command.includes('привет') || command.includes('кузя') || command.includes('здравствуй')) {
+                return "🐱 Мяу! Привет! Я Кузя, твой голосовой помощник. Чем могу помочь?";
+            }
+            
+            // Помощь
+            if (command.includes('помоги') || command.includes('что ты умеешь')) {
+                return "Я умею:\n• Показывать аудитории (например: 'где 321', '203')\n• Контакты ('деканат', 'библиотека')\n• Расписание ('расписание')\n• Напоминания ('напомни')";
+            }
+            
+            // Расписание
+            if (command.includes('расписание')) {
+                return schedule.понедельник;
+            }
+            
+            // Поиск аудитории по формату "где XXX"
+            if (command.includes('где')) {
+                // Извлекаем номер
+                const match = command.match(/\d{3}/);
+                if (match) {
+                    const room = match[0];
+                    if (roomsDB[room]) {
+                        return roomsDB[room];
+                    } else {
+                        return `Аудитория ${room} не найдена. Попробуй 321, 203 или спроси столовую/библиотеку.`;
+                    }
+                }
+                
+                // Проверка на ключевые слова
+                if (command.includes('столов')) return roomsDB['столовая'];
+                if (command.includes('библиотек')) return roomsDB['библиотека'];
+                if (command.includes('спорт') || command.includes('физ')) return roomsDB['спортзал'];
+                
+                return "Не могу найти. Уточни номер аудитории (например: 321) или спроси 'столовая', 'библиотека'";
+            }
+            
+            // Прямой поиск аудитории по номеру
+            const roomMatch = command.match(/\b\d{3}\b/);
+            if (roomMatch) {
+                const room = roomMatch[0];
+                if (roomsDB[room]) {
+                    return roomsDB[room];
+                }
+            }
+            
+            // Контакты
+            for (let key in contactsDB) {
+                if (command.includes(key)) {
+                    return contactsDB[key];
+                }
+            }
+            
+            // Напоминания (упрощенно)
+            if (command.includes('напомни')) {
+                return "✅ Запомнил! Я пока не умею хранить напоминания, но в следующей версии обязательно будет!";
+            }
+            
+            // Если ничего не нашли
+            return "Извини, я не понял. Скажи 'помоги', чтобы узнать команды.";
+        }
+        
+        // ==================== РАБОТА С ЧАТОМ ====================
+        const chatContainer = document.getElementById('chatContainer');
+        const textInput = document.getElementById('textInput');
+        const sendButton = document.getElementById('sendButton');
+        const micButton = document.getElementById('micButton');
+        
+        function addMessage(text, isUser = true) {
+            const messageDiv = document.createElement('div');
+            messageDiv.className = `message ${isUser ? 'user-message' : 'bot-message'}`;
+            messageDiv.textContent = isUser ? text : text;
+            chatContainer.appendChild(messageDiv);
+            chatContainer.scrollTop = chatContainer.scrollHeight;
+        }
+        
+        function sendMessage() {
+            const userText = textInput.value.trim();
+            if (userText === '') return;
+            
+            addMessage(userText, true);
+            textInput.value = '';
+            
+            const botResponse = processCommand(userText);
+            addMessage(botResponse, false);
+            
+            // Озвучивание ответа (если поддерживается браузером)
+            if ('speechSynthesis' in window) {
+                const utterance = new SpeechSynthesisUtterance(botResponse);
+                utterance.lang = 'ru-RU';
+                utterance.rate = 0.9;
+                window.speechSynthesis.cancel(); // остановить предыдущую речь
+                window.speechSynthesis.speak(utterance);
+            }
+        }
+        
+        sendButton.addEventListener('click', sendMessage);
+        
+        textInput.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') {
+                sendMessage();
+            }
+        });
+        
+        // ==================== ГОЛОСОВОЙ ВВОД ====================
+        if ('webkitSpeechRecognition' in window || 'SpeechRecognition' in window) {
+            const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+            const recognition = new SpeechRecognition();
+            recognition.lang = 'ru-RU';
+            recognition.continuous = false;
+            recognition.interimResults = false;
+            
+            let isListening = false;
+            
+            micButton.addEventListener('click', () => {
+                if (isListening) {
+                    recognition.stop();
+                    micButton.classList.remove('listening');
+                    isListening = false;
+                } else {
+                    try {
+                        recognition.start();
+                        micButton.classList.add('listening');
+                        isListening = true;
+                    } catch (e) {
+                        console.error('Ошибка запуска распознавания:', e);
+                    }
+                }
+            });
+            
+            recognition.onresult = (event) => {
+                const transcript = event.results[0][0].transcript;
+                textInput.value = transcript;
+                sendMessage();
+                micButton.classList.remove('listening');
+                isListening = false;
+            };
+            
+            recognition.onerror = (event) => {
+                console.error('Ошибка распознавания:', event.error);
+                micButton.classList.remove('listening');
+                isListening = false;
+                addMessage('Не удалось распознать голос. Попробуй написать.', false);
+            };
+            
+            recognition.onend = () => {
+                micButton.classList.remove('listening');
+                isListening = false;
+            };
+        } else {
+            micButton.style.opacity = '0.5';
+            micButton.title = 'Голосовой ввод не поддерживается в этом браузере';
+            micButton.disabled = true;
+        }
+        
+        // ==================== БЫСТРЫЕ КОМАНДЫ ====================
+        document.querySelectorAll('.quick-command').forEach(button => {
+            button.addEventListener('click', () => {
+                const command = button.getAttribute('data-command');
+                textInput.value = command;
+                sendMessage();
+            });
+        });
+        
+        // Добавить приветственное сообщение с подсказкой
+        setTimeout(() => {
+            addMessage("Нажми на кнопку с микрофоном 🎤 и скажи 'где 321' или напиши в поле ввода", false);
+        }, 500);
+    </script>
+</body>
+</html>
